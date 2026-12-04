@@ -4,14 +4,15 @@
 
 ### Let Microsoft 365 Copilot Cowork work on a real Windows machine: a virtual machine or your own PC.
 
-Ask Cowork to run commands and PowerShell, build and test code, read and write files, and run
-long jobs, straight from a Cowork conversation. One script to start it, one plugin to upload.
+Connect Cowork to your Windows PC or VM to run commands and PowerShell, build and test code,
+manage files, and run long jobs from a conversation. Start the server locally and upload your
+personal plugin to Cowork.
 
-[![CI](https://github.com/ogradyliam5/copilot-cowork-claw/actions/workflows/ci.yml/badge.svg)](https://github.com/ogradyliam5/copilot-cowork-claw/actions/workflows/ci.yml)
+[![CI](https://github.com/cpich3g/copilot-cowork-claw-pc/actions/workflows/ci.yml/badge.svg)](https://github.com/cpich3g/copilot-cowork-claw-pc/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white)
 
-**[⬇️ Download](https://github.com/ogradyliam5/copilot-cowork-claw/archive/refs/heads/main.zip)** ·
+**[⬇️ Download](https://github.com/cpich3g/copilot-cowork-claw-pc/archive/refs/heads/main.zip)** ·
 [Test it](docs/testing.md) · [Troubleshooting](docs/troubleshooting.md) · [Security](docs/security.md)
 
 </div>
@@ -100,7 +101,7 @@ Everything else (PowerShell 7, Node.js, Caddy and the dev tunnel tool) is instal
 
 ## Set it up (about 5 minutes)
 
-1. **Download and extract.** [Download the zip](https://github.com/ogradyliam5/copilot-cowork-claw/archive/refs/heads/main.zip),
+1. **Download and extract.** [Download the zip](https://github.com/cpich3g/copilot-cowork-claw-pc/archive/refs/heads/main.zip),
    right-click it and choose **Extract All**.
 2. **Start it.** Open the extracted folder and double-click **`Start-Claw.cmd`**.
    The first run installs what's missing (approve any Windows prompts), asks you to sign in to
@@ -169,9 +170,9 @@ flowchart LR
 
 ## Make your own copy
 
-Fork this repo or use it as a template; you don't need to change anything. Every secret (keys,
-secret URL, tunnel and plugin ID) is created on each machine the first time it runs, so nothing
-personal ever goes into the repo.
+Download or clone this repository to set it up on your own machine. Every secret (keys, secret
+URL, tunnel and plugin ID) is created on each machine the first time it runs. Keep the generated
+plugin private: it contains your secret URL.
 
 | Path | What it is |
 | --- | --- |
