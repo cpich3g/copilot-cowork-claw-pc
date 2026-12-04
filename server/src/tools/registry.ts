@@ -5,10 +5,14 @@ import { registerPowerShell } from './powershell.js';
 import { registerSystemInfo } from './system-info.js';
 import { registerFilesystem } from './fs.js';
 import { registerJobs } from './jobs.js';
+import { registerEdgeBrowser } from './edge-browser.js';
+import { registerPlaywrightBrowser } from './playwright-browser.js';
 import { JobManager } from '../jobs/manager.js';
+import type { EdgeBrowserBridge } from '../core/edge-browser-bridge.js';
+import type { PlaywrightEdgeBrowser } from '../core/playwright-edge-browser.js';
 
 /**
- * Register the full claw tool set on an McpServer instance.
+ * Register the full JJ PC tool set on an McpServer instance.
  *
  * Kept small and general-purpose on purpose: agents count every tool against
  * their tool budget, so a few powerful tools beat many narrow ones.
@@ -19,10 +23,17 @@ import { JobManager } from '../jobs/manager.js';
  */
 const jobManager = new JobManager();
 
-export function registerAllTools(server: McpServer, adapter: MachineAdapter): void {
+export function registerAllTools(
+  server: McpServer,
+  adapter: MachineAdapter,
+  edgeBrowserBridge: EdgeBrowserBridge,
+  playwrightEdgeBrowser: PlaywrightEdgeBrowser,
+): void {
   registerExec(server, adapter);
   registerPowerShell(server, adapter);
   registerSystemInfo(server, adapter);
   registerFilesystem(server, adapter);
   registerJobs(server, jobManager);
+  registerEdgeBrowser(server, edgeBrowserBridge);
+  registerPlaywrightBrowser(server, playwrightEdgeBrowser);
 }

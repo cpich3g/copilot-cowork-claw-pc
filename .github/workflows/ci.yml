@@ -41,6 +41,6 @@ jobs:
       - name: Install Caddy
         run: choco install caddy --yes --no-progress
 
-      - name: Run claw.ps1 -SelfTest
+      - name: Run JJ PC self-test
         shell: pwsh
         run: ./claw.ps1 -SelfTest

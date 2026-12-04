@@ -4,7 +4,7 @@ import path from 'node:path';
 import { getConfig } from '../config/index.js';
 
 /**
- * Structured JSON logger. Writes to stdout (claw.ps1 saves it to
+ * Structured JSON logger. Writes to stdout (the launcher saves it to
  * server.out.log) and, when a log directory is configured, to a rotating file.
  */
 function createLogger(): pino.Logger {
@@ -17,7 +17,7 @@ function createLogger(): pino.Logger {
 
   const streams: pino.StreamEntry[] = [{ level: cfg.LOG_LEVEL, stream: process.stdout }];
   try {
-    const file = path.join(cfg.LOG_DIRECTORY, 'claw-server.log');
+    const file = path.join(cfg.LOG_DIRECTORY, 'jj-pc-server.log');
     streams.push({ level: cfg.LOG_LEVEL, stream: pino.destination({ dest: file, mkdir: true, sync: false }) });
   } catch {
     // stdout only
@@ -26,7 +26,7 @@ function createLogger(): pino.Logger {
   return pino(
     {
       level: cfg.LOG_LEVEL,
-      base: { service: 'claw-server' },
+      base: { service: 'jj-pc-server' },
       redact: {
         paths: ['req.headers["x-api-key"]', 'req.headers.authorization', 'apiKey', 'password'],
         censor: '***REDACTED***',

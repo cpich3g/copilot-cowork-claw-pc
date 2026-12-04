@@ -3,34 +3,32 @@
   "manifestVersion": "devPreview",
   "version": "1.0.0",
   "id": "37288842-9484-59af-abb5-ce2997542d36",
-  "packageName": "com.cowork.plugin.claw-pc",
+  "packageName": "com.cowork.plugin.jj-pc",
   "developer": {
-    "name": "Liam O'Grady",
-    "websiteUrl": "https://github.com/ogradyliam5/copilot-cowork-claw",
-    "privacyUrl": "https://github.com/ogradyliam5/copilot-cowork-claw/blob/main/docs/security.md",
-    "termsOfUseUrl": "https://github.com/ogradyliam5/copilot-cowork-claw/blob/main/LICENSE"
+    "name": "Justin Joy",
+    "websiteUrl": "https://github.com/cpich3g/copilot-cowork-claw-pc",
+    "privacyUrl": "https://github.com/cpich3g/copilot-cowork-claw-pc/blob/main/docs/security.md",
+    "termsOfUseUrl": "https://github.com/cpich3g/copilot-cowork-claw-pc/blob/main/LICENSE"
   },
   "name": {
-    "short": "Claw PC",
-    "full": "Claw PC - let Cowork work on your Windows PC or VM"
+    "short": "JJ PC",
+    "full": "JJ PC - let Cowork work on your Windows PC or VM"
   },
   "description": {
     "short": "Run commands, PowerShell, files and long jobs on your Windows PC or VM.",
-    "full": "Connects Copilot Cowork to the Claw server running on your Windows PC or virtual machine through a private Microsoft dev tunnel. Cowork can run commands and PowerShell 7 scripts, read, write and search files, run long tasks as background jobs, and inspect the machine. Start-Claw.cmd from https://github.com/ogradyliam5/copilot-cowork-claw builds this plugin with your own secret URL."
+    "full": "Connects Copilot Cowork to the JJ PC server running on your Windows PC or virtual machine through a private Microsoft dev tunnel. The included skill explains which tools to call and in what order: system_info for machine details; exec with command and args or powershell with a script; fs_* for file operations; job_start plus job_status/job_output for long tasks; edge_* for the user's signed-in Edge profile; and playwright_* for a separate persistent browser profile. Read browser pages before acting and use returned tab/frame IDs. For visual-only Edge report content, edge_visual_read returns local OCR text and bounds for edge_click_at/edge_scroll. Follow the skill's safety rules. The existing Start-Claw.cmd launcher builds this plugin with your own secret URL."
   },
   "icons": {
     "color": "color.png",
     "outline": "outline.png"
   },
   "accentColor": "#6E56CF",
-  "agentSkills": [
-    { "folder": "./skills/claw-pc" }
-  ],
+  "agentSkills": [{ "folder": "./skills/jj-pc" }],
   "agentConnectors": [
     {
-      "id": "claw-pc",
-      "displayName": "Claw PC",
-      "description": "Operate the user's Windows PC or virtual machine (Claw PC): run commands and PowerShell 7 scripts, read, write and search files, run long tasks as background jobs, and inspect the machine (OS, runtimes, disks, processes).",
+      "id": "jj-pc",
+      "displayName": "JJ PC",
+      "description": "Use JJ PC to inspect the Windows machine, run commands or PowerShell, manage files, and run background jobs. For browsing, use edge_* with the signed-in Edge profile, or playwright_* for its separate browser profile. Read pages before acting and use returned tab/frame IDs. Use local OCR bounds with edge_click_at/edge_scroll for visual-only report content. The included skill provides tool sequences and safety rules.",
       "toolSource": {
         "remoteMcpServer": {
           "mcpServerUrl": "https://PASTE-YOUR-COWORK-URL-HERE/mcp",

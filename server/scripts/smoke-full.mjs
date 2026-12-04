@@ -9,7 +9,7 @@ const apiKey = process.env.API_KEY ?? '';
 const transport = new StreamableHTTPClientTransport(new URL(url), {
   requestInit: apiKey ? { headers: { 'x-api-key': apiKey } } : undefined,
 });
-const client = new Client({ name: 'claw-smoke-full', version: '0.0.0' });
+const client = new Client({ name: 'jj-pc-smoke-full', version: '0.0.0' });
 await client.connect(transport);
 
 const parse = (r) => JSON.parse(r.content[0].text);
@@ -18,11 +18,11 @@ const call = (name, args) => client.callTool({ name, arguments: args });
 const tools = (await client.listTools()).tools.map((t) => t.name).sort();
 console.log('TOOLS (' + tools.length + '):', tools.join(', '));
 
-const dir = path.join(os.tmpdir(), 'claw-smoke-' + Date.now());
+const dir = path.join(os.tmpdir(), 'jj-pc-smoke-' + Date.now());
 const file = path.join(dir, 'hello.txt');
 
 console.log('mkdir:', parse(await call('fs_op', { op: 'mkdir', path: dir })).ok);
-console.log('write:', parse(await call('fs_write', { path: file, content: 'claw rocks' })).bytesWritten, 'bytes');
+console.log('write:', parse(await call('fs_write', { path: file, content: 'JJ PC works' })).bytesWritten, 'bytes');
 console.log('read :', JSON.stringify(parse(await call('fs_read', { path: file })).content));
 console.log('stat :', parse(await call('fs_stat', { path: file })).type);
 console.log('list :', parse(await call('fs_list', { path: dir })).count, 'entries');

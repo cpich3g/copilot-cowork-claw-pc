@@ -5,6 +5,8 @@ import { createMcpServer } from './mcp-server.js';
 import { version } from './version.js';
 import { logger } from '../util/logger.js';
 import type { MachineAdapter } from '../core/adapter.js';
+import type { EdgeBrowserBridge } from '../core/edge-browser-bridge.js';
+import type { PlaywrightEdgeBrowser } from '../core/playwright-edge-browser.js';
 
 /**
  * Build the Express app.
@@ -16,12 +18,16 @@ import type { MachineAdapter } from '../core/adapter.js';
  * when the response finishes, so the server never depends on a client's MCP
  * session handling.
  */
-export function createApp(adapter: MachineAdapter) {
+export function createApp(
+  adapter: MachineAdapter,
+  edgeBrowserBridge: EdgeBrowserBridge,
+  playwrightEdgeBrowser: PlaywrightEdgeBrowser,
+) {
   const app = express();
   app.use(express.json({ limit: '10mb' }));
 
   app.get('/health', (_req: Request, res: Response) => {
-    res.json({ status: 'ok', service: 'claw-pc', version });
+    res.json({ status: 'ok', service: 'jj-pc', version });
   });
 
   app.get('/version', (_req: Request, res: Response) => {
@@ -31,7 +37,7 @@ export function createApp(adapter: MachineAdapter) {
   app.post('/mcp', apiKeyAuth, async (req: Request, res: Response) => {
     const reqId = req.headers['x-request-id'] ?? cryptoRandomId();
     const log = logger.child({ reqId, tool: 'mcp' });
-    const server = createMcpServer(adapter);
+    const server = createMcpServer(adapter, edgeBrowserBridge, playwrightEdgeBrowser);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
 
     res.on('close', () => {

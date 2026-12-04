@@ -1,16 +1,16 @@
 #Requires -Version 7.2
 <#
 .SYNOPSIS
-    Claw PC - lets Microsoft 365 Copilot Cowork run commands, PowerShell, files and long jobs on
+    JJ PC - lets Microsoft 365 Copilot Cowork run commands, PowerShell, files and long jobs on
     this Windows machine (a PC or a virtual machine) through a private Microsoft dev tunnel.
 
 .DESCRIPTION
     First run:  installs anything missing (Node.js LTS, Caddy and the dev tunnel CLI), builds the
-                Claw server, creates your secret keys and private dev tunnel, tests everything
-                over the internet and builds your Cowork plugin (claw-pc-plugin-READY.zip).
+                JJ PC server, creates your secret keys and private dev tunnel, tests everything
+                over the internet and builds your Cowork plugin (jj-pc-plugin-READY.zip).
     Later runs: starts everything in a few seconds.
 
-    Keep the window open while you use Claw PC in Cowork. Press Ctrl+C or close the window to
+    Keep the window open while you use JJ PC in Cowork. Press Ctrl+C or close the window to
     stop. While it is stopped, Cowork cannot reach this machine.
 
     Run it from a normal window, not "Run as administrator". The easiest way is to double-click
@@ -20,26 +20,35 @@
     Make a new secret URL. The old one stops working straight away. Upload the new plugin.
 
 .PARAMETER Plugin
-    Build the plugin file again, for example if you deleted it before uploading it.
+    Rebuild the plugin file while starting JJ PC.
+
+.PARAMETER PackageOnly
+    Rebuild the Cowork plugin from the saved tunnel URL without restarting a running JJ PC.
 
 .PARAMETER Stop
-    Stop a Claw PC that was left running, then exit.
+    Stop JJ PC if it was left running, then exit.
 
 .PARAMETER Uninstall
-    Stop Claw PC and delete its dev tunnel, keys, logs and server build. Your workspace folder
+    Stop JJ PC and delete its dev tunnel, keys, logs and server build. Your workspace folder
     and the apps it installed are left alone.
 
 .PARAMETER SelfTest
     Build, start and test everything on this machine without opening the tunnel, then exit.
     Nothing is exposed to the internet. CI runs this on every change.
+
+.PARAMETER LocalOnly
+    Keep the authenticated server, local proxy and Edge bridge running without opening or
+    creating a dev tunnel. Cowork cannot reach this mode over the internet.
 #>
 [CmdletBinding()]
 param(
     [switch]$Rotate,
     [switch]$Plugin,
+    [switch]$PackageOnly,
     [switch]$Stop,
     [switch]$Uninstall,
-    [switch]$SelfTest
+    [switch]$SelfTest,
+    [switch]$LocalOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -59,11 +68,12 @@ $LogDir      = Join-Path $StateDir 'logs'
 $JobDir      = Join-Path $StateDir 'jobs'
 $Workspace   = Join-Path $env:USERPROFILE 'claw-workspace'
 $Downloads   = Join-Path $env:USERPROFILE 'Downloads'
-$ReadyZip    = Join-Path $(if (Test-Path -LiteralPath $Downloads) { $Downloads } else { $RepoRoot }) 'claw-pc-plugin-READY.zip'
-$ServerPort  = 38787   # Claw server, localhost only
+$ReadyZip    = Join-Path $(if (Test-Path -LiteralPath $Downloads) { $Downloads } else { $RepoRoot }) 'jj-pc-plugin-READY.zip'
+$ServerPort  = 38787   # JJ PC server, localhost only
 $ProxyPort   = 38788   # Caddy, localhost only - the dev tunnel forwards to this port
+$EdgeBridgePort = 38789 # Edge extension bridge, loopback only and never tunneled
 $CallTimeout = 25      # seconds per command; Cowork expects every tool call to finish within 30
-$Friendly    = @{ server = 'Claw server'; caddy = 'local proxy'; tunnel = 'dev tunnel' }
+$Friendly    = @{ server = 'JJ PC server'; caddy = 'local proxy'; tunnel = 'dev tunnel' }
 
 $script:State   = @{}
 $script:Running = [ordered]@{}
@@ -176,7 +186,7 @@ function Stop-Running {
     }
     $script:Running.Clear()
     Remove-Item -LiteralPath $PidFile -Force -ErrorAction SilentlyContinue
-    Write-Host 'Claw PC stopped.' -ForegroundColor DarkGray
+    Write-Host 'JJ PC stopped.' -ForegroundColor DarkGray
 }
 
 function Wait-Running {
@@ -203,7 +213,7 @@ function Show-Logs {
 function Get-HttpStatus([string]$Uri) {
     try {
         $r = Invoke-WebRequest -Uri $Uri -Method Get -TimeoutSec 10 -SkipHttpErrorCheck -MaximumRedirection 0 `
-            -UserAgent 'claw-pc-check' -Headers @{ 'X-Tunnel-Skip-AntiPhishing-Page' = 'true' }
+            -UserAgent 'jj-pc-check' -Headers @{ 'X-Tunnel-Skip-AntiPhishing-Page' = 'true' }
         $script:LastHttpStatus = [int]$r.StatusCode
         return $script:LastHttpStatus
     } catch {
@@ -252,7 +262,7 @@ function Assert-PortFree([int]$Port) {
     $conn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($conn) {
         $owner = (Get-Process -Id $conn.OwningProcess -ErrorAction SilentlyContinue).ProcessName
-        throw "Port $Port is already in use (by '$owner'). If that's an old Claw PC, run: Start-Claw.cmd -Stop"
+        throw "Port $Port is already in use (by '$owner'). If that's an old JJ PC session, run: Start-Claw.cmd -Stop"
     }
 }
 
@@ -270,7 +280,7 @@ function Sync-Server {
     # build it - only on the first run or when the server files have changed.
     $hash = Get-FolderHash $ServerSrc
     if ($script:State.serverHash -eq $hash -and (Test-Path -LiteralPath (Join-Path $ServerDir 'dist\main.js'))) { return }
-    Write-Step 'Building the Claw server (first run or after an update - a minute or two)...'
+    Write-Step 'Building the JJ PC server (first run or after an update - a minute or two)...'
     if (Test-Path -LiteralPath $ServerDir) { Remove-Item -LiteralPath $ServerDir -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $ServerDir | Out-Null
     Get-ChildItem -LiteralPath $ServerSrc -Force |
@@ -368,7 +378,7 @@ function New-PawIcon([string]$Path, [int]$Size, [switch]$Transparent) {
 }
 
 function Build-PluginZip([string]$Url, [string]$OutFile) {
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('claw-pc-plugin-' + (New-Secret 4))
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('jj-pc-plugin-' + (New-Secret 4))
     try {
         Copy-Item -LiteralPath $PluginSrc -Destination $tmp -Recurse
         New-PawIcon -Path (Join-Path $tmp 'color.png') -Size 192
@@ -376,7 +386,7 @@ function Build-PluginZip([string]$Url, [string]$OutFile) {
         $manifestPath = Join-Path $tmp 'manifest.json'
         $m = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
         $m.id = $script:State.appId
-        $m.packageName = 'com.cowork.plugin.claw-pc-' + $script:State.appId.Substring(0, 8)
+        $m.packageName = 'com.cowork.plugin.jj-pc-' + $script:State.appId.Substring(0, 8)
         $m.version = '1.0.' + [int]$script:State.pluginBuild
         $m.agentConnectors[0].toolSource.remoteMcpServer.mcpServerUrl = $Url
         $m | ConvertTo-Json -Depth 32 | Set-Content -LiteralPath $manifestPath -Encoding utf8NoBOM
@@ -394,11 +404,23 @@ function Test-PluginZip([string]$Path) {
     $zip = [IO.Compression.ZipFile]::OpenRead($Path)
     try {
         $names = @($zip.Entries | ForEach-Object { $_.FullName })
-        foreach ($need in @('manifest.json', 'color.png', 'outline.png', 'skills/claw-pc/SKILL.md')) {
+        foreach ($need in @('manifest.json', 'color.png', 'outline.png', 'skills/jj-pc/SKILL.md')) {
             if ($names -notcontains $need) { throw "The plugin zip is missing $need (it has: $($names -join ', '))." }
         }
         $reader = [IO.StreamReader]::new($zip.GetEntry('manifest.json').Open())
         try { $m = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+        if ($m.name.short -ne 'JJ PC' -or $m.agentConnectors[0].displayName -ne 'JJ PC') {
+            throw 'The plugin does not use the JJ PC display name.'
+        }
+        if ($m.developer.name -ne 'Justin Joy') { throw 'The plugin developer is not set to Justin Joy.' }
+        if ($m.packageName -notlike 'com.cowork.plugin.jj-pc-*' -or $m.agentSkills[0].folder -ne './skills/jj-pc') {
+            throw 'The plugin package or skill folder does not use the JJ PC identity.'
+        }
+        $skillReader = [IO.StreamReader]::new($zip.GetEntry('skills/jj-pc/SKILL.md').Open())
+        try { $skill = $skillReader.ReadToEnd() } finally { $skillReader.Dispose() }
+        if ($skill -notmatch '(?m)^name: jj-pc$' -or $skill -notmatch '(?m)^\s+author: Justin Joy\r?$') {
+            throw 'The bundled skill does not identify JJ PC and Justin Joy.'
+        }
         if ($m.id -ne $script:State.appId) { throw 'The plugin ID was not filled in.' }
         if ($m.agentConnectors[0].toolSource.remoteMcpServer.mcpServerUrl -notlike 'https://*/mcp') { throw 'The plugin URL was not filled in.' }
         foreach ($icon in @(@('color.png', 192), @('outline.png', 32))) {
@@ -413,6 +435,33 @@ function Test-PluginZip([string]$Path) {
     } finally { $zip.Dispose() }
 }
 
+function Build-PluginPackageOnly {
+    $script:State = Read-State
+    $url = [string]$script:State.url
+    $appId = [string]$script:State.appId
+    $uri = $null
+    if (
+        -not $url -or
+        -not $appId -or
+        -not [Uri]::TryCreate($url, [UriKind]::Absolute, [ref]$uri) -or
+        $uri.Scheme -ne 'https' -or
+        $uri.UserInfo -or
+        $uri.AbsolutePath -notmatch '/mcp$'
+    ) {
+        throw 'No valid saved Cowork endpoint is available. Start JJ PC normally before using -PackageOnly.'
+    }
+
+    $script:State.pluginBuild = [int]$script:State.pluginBuild + 1
+    Build-PluginZip -Url $url -OutFile $ReadyZip
+    Test-PluginZip $ReadyZip
+    $script:State.pluginHash = Get-TextHash ((Get-FolderHash $PluginSrc) + '|' + $url + '|' + $appId)
+    Save-State
+
+    Write-Good 'The Cowork plugin was rebuilt; the running JJ PC was not restarted.'
+    Write-Host "  File: $ReadyZip"
+    Write-Host '  Upload it in Cowork, then delete it because it contains your secret URL.'
+}
+
 function Show-UploadSteps {
     Write-Host ''
     Write-Host '  -------------------------------------------------------------------------' -ForegroundColor Yellow
@@ -421,7 +470,7 @@ function Show-UploadSteps {
     Write-Host '   In Cowork: Customize > Plugins > Upload plugin > choose the file > Only you' -ForegroundColor Yellow
     Write-Host '   > Apply. Then delete the file - it contains your secret URL.' -ForegroundColor Yellow
     Write-Host '   Uploaded one before? If Cowork says it already exists, remove the old' -ForegroundColor Yellow
-    Write-Host '   Claw PC plugin first (Customize > Plugins > Claw PC > Remove).' -ForegroundColor Yellow
+    Write-Host '   JJ PC plugin first (Customize > Plugins > JJ PC > Remove).' -ForegroundColor Yellow
     Write-Host '  -------------------------------------------------------------------------' -ForegroundColor Yellow
     try { Start-Process -FilePath 'explorer.exe' -ArgumentList "/select,`"$ReadyZip`"" } catch { }
 }
@@ -479,7 +528,7 @@ function Invoke-SelfTest([string]$LocalBase) {
         throw 'The tool checks failed (see above).'
     }
     Write-Step 'Building a test plugin...'
-    $zip = Join-Path ([IO.Path]::GetTempPath()) ('claw-pc-selftest-' + (New-Secret 4) + '.zip')
+    $zip = Join-Path ([IO.Path]::GetTempPath()) ('jj-pc-selftest-' + (New-Secret 4) + '.zip')
     try {
         Build-PluginZip -Url 'https://selftest.invalid/cowork-selftest/mcp' -OutFile $zip
         Test-PluginZip $zip
@@ -502,20 +551,21 @@ function Start-Claw {
     if ($stale -gt 0) { Write-Note "Stopped $stale process(es) left over from an earlier run." }
     Assert-PortFree $ServerPort
     Assert-PortFree $ProxyPort
+    Assert-PortFree $EdgeBridgePort
 
     Install-App 'node' 'OpenJS.NodeJS.LTS' 'Node.js'
     Install-App 'caddy' 'CaddyServer.Caddy' 'Caddy'
-    if (-not $SelfTest) { Install-App 'devtunnel' 'Microsoft.devtunnel' 'the dev tunnel CLI' }
+    if (-not $SelfTest -and -not $LocalOnly) { Install-App 'devtunnel' 'Microsoft.devtunnel' 'the dev tunnel CLI' }
     $nodeVersion = (& node --version | Out-String).Trim()
     if ([int](($nodeVersion -replace '^v', '').Split('.')[0]) -lt 20) {
-        throw "Claw PC needs Node.js 20 or later (found $nodeVersion). Run: winget upgrade OpenJS.NodeJS.LTS"
+        throw "JJ PC needs Node.js 20 or later (found $nodeVersion). Run: winget upgrade OpenJS.NodeJS.LTS"
     }
 
     New-Item -ItemType Directory -Force -Path $Workspace | Out-Null
     $script:State = Read-State
     if (-not $script:State.apiKey) { $script:State.apiKey = New-Secret 32 }
     if ($Rotate -or -not $script:State.secret) { $script:State.secret = New-Secret 24 }
-    if (-not $script:State.tunnelId) { $script:State.tunnelId = 'claw-' + (New-Secret 6) }
+    if (-not $script:State.tunnelId) { $script:State.tunnelId = 'jj-' + (New-Secret 6) }
     if (-not $script:State.appId) { $script:State.appId = [guid]::NewGuid().ToString() }
     Save-State
     if ($Rotate) { Write-Good 'Made a new secret URL. The old one no longer works.' }
@@ -523,10 +573,10 @@ function Start-Claw {
     Sync-Server
     Write-Caddyfile
 
-    Write-Step 'Starting the Claw server...'
+    Write-Step 'Starting the JJ PC server...'
     Start-ClawServer
     if (-not (Wait-HttpOk "http://127.0.0.1:$ServerPort/health" 30)) {
-        throw "The Claw server didn't start. Details: $(Join-Path $LogDir 'server.err.log')"
+        throw "The JJ PC server didn't start. Details: $(Join-Path $LogDir 'server.err.log')"
     }
 
     Write-Step 'Starting the local proxy...'
@@ -543,6 +593,15 @@ function Start-Claw {
 
     if ($SelfTest) {
         Invoke-SelfTest -LocalBase $local
+        return
+    }
+
+    if ($LocalOnly) {
+        Write-Host ''
+        Write-Good 'JJ PC is running locally with authentication. No dev tunnel is open.'
+        Write-Host '    Keep this terminal open. Press Ctrl+C to stop.'
+        Write-Host '    Cowork internet access requires starting JJ PC normally with a working tunnel.'
+        Wait-Running
         return
     }
 
@@ -582,7 +641,7 @@ function Start-Claw {
 
     Write-Host ''
     Write-Host '  =========================================================================' -ForegroundColor Green
-    Write-Host '   Claw PC is running. Keep this window open while you use Cowork.' -ForegroundColor Green
+    Write-Host '   JJ PC is running. Keep this window open while you use Cowork.' -ForegroundColor Green
     Write-Host '   Press Ctrl+C (or close this window) to stop.' -ForegroundColor Green
     Write-Host '  =========================================================================' -ForegroundColor Green
     Wait-Running
@@ -601,9 +660,10 @@ function Invoke-Uninstall {
     Write-Step 'Deleting keys, logs and the server build...'
     Remove-Item -LiteralPath $StateDir -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $ReadyZip -Force -ErrorAction SilentlyContinue
-    Write-Good 'Claw PC has been removed from this machine.'
+    Write-Good 'JJ PC has been removed from this machine.'
     Write-Host ''
-    Write-Host '  Also remove the plugin in Cowork: Customize > Plugins > Claw PC > Remove.'
+    Write-Host '  Also remove the plugin in Cowork: Customize > Plugins > JJ PC > Remove.'
+    Write-Host '  If installed, remove the JJ PC Edge bridge from edge://extensions.'
     Write-Host "  Your workspace folder was left alone: $Workspace"
     Write-Host '  To remove the apps it installed (only if nothing else uses them):'
     Write-Host '    winget uninstall CaddyServer.Caddy'
@@ -616,7 +676,7 @@ function Invoke-Uninstall {
 $exitCode = 0
 $showLogs = $false
 try {
-    if (-not $IsWindows) { throw 'Claw PC only runs on Windows 10 or 11.' }
+    if (-not $IsWindows) { throw 'JJ PC only runs on Windows 10 or 11.' }
     foreach ($required in @($ServerSrc, $PluginSrc)) {
         if (-not (Test-Path -LiteralPath $required)) {
             throw "Can't find $required. Run Start-Claw.cmd from the folder you extracted, with all its files."
@@ -624,9 +684,17 @@ try {
     }
     New-Item -ItemType Directory -Force -Path $StateDir, $LogDir, $JobDir | Out-Null
 
-    if ($Stop) {
+    if ($LocalOnly -and ($Rotate -or $Plugin -or $PackageOnly -or $Stop -or $Uninstall -or $SelfTest)) {
+        throw 'Use -LocalOnly by itself.'
+    }
+    if ($PackageOnly -and ($Rotate -or $Plugin -or $Stop -or $Uninstall -or $SelfTest -or $LocalOnly)) {
+        throw 'Use -PackageOnly by itself.'
+    }
+    if ($PackageOnly) {
+        Build-PluginPackageOnly
+    } elseif ($Stop) {
         $stopped = Stop-Stale
-        if ($stopped -gt 0) { Write-Good "Stopped Claw PC ($stopped processes)." } else { Write-Note 'Claw PC was not running.' }
+        if ($stopped -gt 0) { Write-Good "Stopped JJ PC ($stopped processes)." } else { Write-Note 'JJ PC was not running.' }
     } elseif ($Uninstall) {
         Invoke-Uninstall
     } else {

@@ -1,7 +1,7 @@
 @echo off
-rem Claw PC launcher: double-click to start. Installs PowerShell 7 if needed, then runs claw.ps1.
+rem JJ PC launcher: double-click to start. Installs PowerShell 7 if needed, then runs claw.ps1.
 setlocal
-title Claw PC
+title JJ PC
 cd /d "%~dp0"
 
 if not exist "%~dp0claw.ps1" (

@@ -1,13 +1,13 @@
 {
-  "name": "claw-pc-server",
+  "name": "jj-pc-server",
   "version": "1.0.0",
-  "description": "The Claw PC MCP server: lets Microsoft 365 Copilot Cowork run commands, PowerShell, files and background jobs on a Windows PC or virtual machine.",
+  "description": "The JJ PC MCP server: lets Microsoft 365 Copilot Cowork run commands, PowerShell, files and background jobs on a Windows PC or virtual machine.",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "bin": {
-    "claw-server": "dist/main.js"
+    "jj-pc-server": "dist/main.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -17,8 +17,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "vitest run tests",
+    "test:watch": "vitest tests",
     "new-apikey": "node scripts/new-apikey.mjs"
   },
   "keywords": [
@@ -35,16 +35,20 @@
     "dotenv": "^17.4.2",
     "express": "^5.1.0",
     "pino": "^9.5.0",
-    "zod": "^3.24.1"
+    "playwright-core": "^1.63.0",
+    "ws": "^8.18.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.0",
+    "@types/ws": "^8.18.1",
     "eslint": "^9.17.0",
     "prettier": "^3.4.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.19.0",
-    "vitest": "^2.1.8"
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
   }
 }

@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "JJ PC Edge bridge",
+  "description": "Connects the local JJ PC server to the Edge profile where this extension is installed.",
+  "version": "1.5.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApvAcyEdYwQORrCUJN25hxO4kHzdmB1cs7PIAzY2d5soSdkp/dAyUd+ec1jIbFgyXvunUfJ10z6CPZ9Wa+V9/8+TBcQlSMlU8uM02WV45p2P9k629RjY5brHm/fHWvobsjNLDDVaozeMxhVOnWsg9dIBVV/RgwJ+5ijG4fHgXKso1V2kRJaLZJeUaJMe09PKDbvEeqX899xpPkcE4Dkeoi6wNssYSKnggrTXdfsqK7/N1v+7Uf2CdxbT89UsfOWUSDcAnFleXSGq3glp3HNEUfzNOH3cISnNfe0To9RCJUK0cxLSsN85MinDqd4IE5FTk0bOV1cjOfbZm3YHZ+7kmjQIDAQAB",
+  "permissions": ["alarms", "debugger", "tabs"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src ws://127.0.0.1:38789"
+  }
+}

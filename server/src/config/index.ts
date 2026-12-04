@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 /**
- * Environment-driven configuration for claw-server.
+ * Environment-driven configuration for the JJ PC server.
  *
  * All configuration is explicit and portable. Nothing machine-specific is
  * hard-coded; every value has a sensible default or is read from the
@@ -18,7 +18,7 @@ const RawConfig = z.object({
 
   /** Shared secret required in the API key header. Empty disables auth (dev only). */
   API_KEY: z.string().default(''),
-  /** Header the API key is read from (Claw PC's local proxy adds it). */
+  /** Header the API key is read from (JJ PC's local proxy adds it). */
   API_KEY_HEADER: z.string().default('x-api-key'),
 
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
@@ -32,6 +32,11 @@ const RawConfig = z.object({
 
   /** Path to PowerShell 7. Falls back to Windows PowerShell / pwsh on PATH. */
   POWERSHELL_PATH: z.string().default('pwsh'),
+
+  /** Installed Microsoft Edge channel used by the isolated Playwright browser. */
+  PLAYWRIGHT_EDGE_CHANNEL: z
+    .enum(['msedge', 'msedge-beta', 'msedge-dev', 'msedge-canary'])
+    .default('msedge'),
 });
 
 export type Config = z.infer<typeof RawConfig> & {

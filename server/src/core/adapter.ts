@@ -1,7 +1,7 @@
 /**
  * MachineAdapter is the seam between MCP tools and the machine they operate.
  *
- * Claw PC ships a WindowsAdapter. Other targets (SSH, Docker, Linux) could
+ * JJ PC ships a WindowsAdapter. Other targets (SSH, Docker, Linux) could
  * implement the same interface without touching tool definitions.
  */
 
@@ -10,6 +10,7 @@ export interface ProcessRequest {
   args?: string[];
   cwd?: string;
   env?: Record<string, string>;
+  stdin?: string;
   timeoutSeconds?: number;
 }
 
@@ -26,7 +27,7 @@ export interface PowerShellRequest {
   cwd?: string;
   env?: Record<string, string>;
   timeoutSeconds?: number;
-  /** Not supported: Claw PC never runs elevated, so this is ignored. */
+  /** Not supported: JJ PC never runs elevated, so this is ignored. */
   elevated?: boolean;
 }
 

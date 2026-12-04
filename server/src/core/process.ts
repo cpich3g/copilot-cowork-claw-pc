@@ -72,6 +72,8 @@ export function runProcess(req: ProcessRequest): Promise<ProcessResult> {
       clearTimeout(timer);
       resolve({ stdout, stderr, exitCode: code, durationMs: Date.now() - started, timedOut });
     });
+
+    if (req.stdin !== undefined) child.stdin?.end(req.stdin);
   });
 }
 

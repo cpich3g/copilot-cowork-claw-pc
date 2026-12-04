@@ -10,7 +10,7 @@ const transport = new StreamableHTTPClientTransport(new URL(url), {
   requestInit: apiKey ? { headers: { 'x-api-key': apiKey } } : undefined,
 });
 
-const client = new Client({ name: 'claw-smoke', version: '0.0.0' });
+const client = new Client({ name: 'jj-pc-smoke', version: '0.0.0' });
 await client.connect(transport);
 
 const tools = await client.listTools();
@@ -18,7 +18,7 @@ console.log('TOOLS:', tools.tools.map((t) => t.name).join(', '));
 
 const res = await client.callTool({
   name: 'exec',
-  arguments: { command: process.platform === 'win32' ? 'cmd' : 'sh', args: process.platform === 'win32' ? ['/c', 'echo hello-from-claw'] : ['-c', 'echo hello-from-claw'] },
+  arguments: { command: process.platform === 'win32' ? 'cmd' : 'sh', args: process.platform === 'win32' ? ['/c', 'echo hello-from-jj-pc'] : ['-c', 'echo hello-from-jj-pc'] },
 });
 console.log('EXEC RESULT:', JSON.stringify(res.content, null, 2));
 
